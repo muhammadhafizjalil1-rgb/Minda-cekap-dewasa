@@ -1,0 +1,31 @@
+{
+  "id": "./",
+  "name": "Minda Cekap - Cabaran Dewasa",
+  "short_name": "Minda Cekap",
+  "description": "Permainan latihan minda dewasa dengan cabaran logik 30 saat.",
+  "lang": "ms-MY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#242943",
+  "theme_color": "#20243b",
+  "categories": [
+    "education",
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
