@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Minda Cekap</string>
-    <string name="title_activity_main">Minda Cekap</string>
+    <string name="app_name">MINDA CEKAP</string>
+    <string name="title_activity_main">MINDA CEKAP</string>
     <string name="package_name">com.mindacekap.app</string>
     <string name="custom_url_scheme">com.mindacekap.app</string>
 </resources>
