@@ -119,7 +119,22 @@ button{background:#176b58;color:#fff;border:1px solid #c9a64b}
 <div class="dialog">
 <h3 id="mtitle">Misi</h3>
 <p id="mdesc"></p>
-<button onclick="complete()">⭐ Selesaikan Misi</button>
+
+<div id="quizArea" style="display:none;margin-top:14px;text-align:left">
+  <p id="quizProgress" style="font-weight:bold"></p>
+  <div style="background:#ddd;border-radius:12px;height:10px;overflow:hidden">
+    <div id="quizBar" style="height:10px;width:0%;background:#d99e35"></div>
+  </div>
+  <p id="quizTimer" style="font-weight:bold;color:#e4bd58"></p>
+  <h3 id="quizQuestion" style="font-size:18px"></h3>
+  <div id="quizChoices"></div>
+  <p id="quizFeedback"></p>
+  <button id="quizNext" onclick="nextQuestion()" style="display:none">Soalan seterusnya</button>
+  <button id="quizRetry" onclick="startQuiz()" style="display:none">Cuba semula</button>
+  <button id="quizFinish" onclick="complete()" style="display:none">⭐ Tuntut +10 XP</button>
+</div>
+<button id="startQuizBtn" onclick="startQuiz()">🧠 Mula Kuiz 10 Soalan</button>
+
 <button style="background:#777;margin-top:8px" onclick="closeMission()">Tutup</button>
 </div>
 </div>
@@ -191,8 +206,175 @@ document.getElementById('mtitle').textContent=title;
 document.getElementById('mdesc').textContent=desc;
 document.getElementById('modal').style.display='flex';
 }
-function closeMission(){document.getElementById('modal').style.display='none'}
+function closeMission(){clearInterval(quizTimer);document.getElementById('modal').style.display='none'}
+
+let quizQuestions = [];
+let quizIndex = 0;
+let quizScore = 0;
+let quizSeconds = 30;
+let quizTimer = null;
+let quizPassed = false;
+let quizLocked = false;
+
+const quizBanks = {
+  rumah: [
+    ["Apakah cara terbaik menyelesaikan salah faham keluarga?",["Berbincang dengan tenang","Menjerit","Mendiamkan diri selamanya"],0],
+    ["Apakah amalan yang mengeratkan hubungan keluarga?",["Saling membantu","Saling menyalahkan","Tidak bertegur"],0],
+    ["Jika ahli keluarga sedang bercakap, kita patut...",["Mendengar dengan baik","Memotong percakapan","Mengabaikannya"],0],
+    ["Apakah tindakan baik apabila rumah bersepah?",["Mengemas bersama","Membiarkan sahaja","Menyalahkan orang lain"],0],
+    ["Apabila berjanji kepada keluarga, kita perlu...",["Menepati janji","Melupakannya","Memberi alasan"],0],
+    ["Apakah cara menunjukkan rasa hormat kepada ibu bapa?",["Bercakap dengan sopan","Meninggikan suara","Tidak mengendahkan"],0],
+    ["Jika adik melakukan kesilapan, tindakan sesuai ialah...",["Menegur dengan baik","Menghinanya","Terus menghukum"],0],
+    ["Mengapa tugas rumah patut dikongsi?",["Meringankan beban bersama","Supaya seorang sahaja bekerja","Untuk bergaduh"],0],
+    ["Apakah tindakan apabila melihat ahli keluarga sedih?",["Bertanya dan memberi sokongan","Mentertawakannya","Menjauhinya"],0],
+    ["Apakah asas keluarga yang harmoni?",["Kasih sayang dan hormat","Paksaan dan marah","Mementingkan diri"],0]
+  ],
+  minda: [
+    ["Apakah nombor seterusnya: 2, 4, 6, 8, ...?",["9","10","12"],1],
+    ["Jika 5 buku berharga RM25, berapakah harga sebuah?",["RM5","RM10","RM20"],0],
+    ["Yang manakah tidak sama kumpulan?",["Kucing","Harimau","Kerusi"],2],
+    ["Apakah nombor paling kecil?",["0.5","0.05","0.15"],1],
+    ["Jika hari ini Isnin, 3 hari kemudian ialah...",["Rabu","Khamis","Jumaat"],1],
+    ["Satu jam bersamaan...",["30 minit","60 minit","100 minit"],1],
+    ["Apakah hasil 12 + 8 ÷ 4?",["5","14","20"],1],
+    ["Pilih corak seterusnya: A, C, E, G, ...",["H","I","J"],1],
+    ["Jika semua mawar ialah bunga, mawar termasuk kumpulan...",["Bunga","Haiwan","Batu"],0],
+    ["Ali lebih tinggi daripada Abu. Abu lebih tinggi daripada Amin. Siapa paling rendah?",["Ali","Abu","Amin"],2]
+  ],
+  taman: [
+    ["Apakah yang diperlukan tumbuhan untuk hidup?",["Air dan cahaya","Plastik","Asap"],0],
+    ["Apakah tindakan sesuai apabila melihat sampah di taman?",["Buang ke tong sampah","Tendang ke tepi","Biarkan"],0],
+    ["Pokok membantu menghasilkan...",["Oksigen","Asap","Bunyi"],0],
+    ["Apakah cara menjaga kemudahan taman?",["Gunakan dengan cermat","Merosakkannya","Mencontengnya"],0],
+    ["Apakah serangga yang membantu pendebungaan?",["Lebah","Lipas","Nyamuk"],0],
+    ["Apakah amalan selamat ketika berjoging?",["Pakai kasut sesuai","Berlari di jalan raya","Menolak orang"],0],
+    ["Air hujan boleh membantu...",["Menyiram tumbuhan","Mengotorkan udara","Menghasilkan plastik"],0],
+    ["Apakah warna daun yang sihat biasanya?",["Hijau","Hitam","Biru"],0],
+    ["Mengapa kita tidak patut memetik bunga sesuka hati?",["Menjaga tumbuhan","Supaya taman kosong","Untuk merosakkan taman"],0],
+    ["Apakah aktiviti yang baik untuk kesihatan di taman?",["Berjalan kaki","Membuang sampah","Merokok"],0]
+  ],
+  islam: [
+    ["Berapakah bilangan solat fardu sehari semalam?",["3","5","7"],1],
+    ["Apakah kitab suci umat Islam?",["Al-Quran","Zabur sahaja","Taurat sahaja"],0],
+    ["Apakah maksud amanah?",["Menjaga tanggungjawab","Mengkhianati janji","Mengambil hak orang"],0],
+    ["Apakah ucapan apabila bertemu sesama Muslim?",["Assalamualaikum","Selamat malam sahaja","Jumpa lagi"],0],
+    ["Bulan umat Islam berpuasa ialah...",["Ramadan","Syawal","Muharam"],0],
+    ["Apakah arah yang dituju ketika solat?",["Kiblat","Utara sahaja","Selatan sahaja"],0],
+    ["Apakah sifat yang baik ketika bercakap?",["Jujur","Menipu","Mengumpat"],0],
+    ["Apakah amalan sebelum makan?",["Membaca doa","Membazir","Bergaduh"],0],
+    ["Zakat fitrah ditunaikan pada bulan...",["Ramadan","Safar","Rejab sahaja"],0],
+    ["Apakah maksud ihsan secara umum?",["Melakukan kebaikan dengan sebaiknya","Menyakiti orang","Mengabaikan amanah"],0]
+  ]
+};
+
+function startQuiz(){
+  clearInterval(quizTimer);
+  let title = (currentMission || "").toLowerCase();
+  let bank = title.includes("rumah") ? quizBanks.rumah :
+             title.includes("taman") ? quizBanks.taman :
+             title.includes("islam") ? quizBanks.islam : quizBanks.minda;
+  quizQuestions = [...bank].sort(()=>Math.random()-0.5);
+  quizIndex = 0;
+  quizScore = 0;
+  quizPassed = false;
+  document.getElementById('startQuizBtn').style.display='none';
+  document.getElementById('quizArea').style.display='block';
+  showQuestion();
+}
+
+function showQuestion(){
+  clearInterval(quizTimer);
+  quizLocked = false;
+  quizSeconds = 30;
+  let q = quizQuestions[quizIndex];
+  document.getElementById('quizProgress').textContent =
+    'Soalan ' + (quizIndex+1) + ' / 10  |  Markah: ' + quizScore;
+  document.getElementById('quizBar').style.width =
+    ((quizIndex)/10*100) + '%';
+  document.getElementById('quizQuestion').textContent = q[0];
+  document.getElementById('quizFeedback').textContent = '';
+  document.getElementById('quizTimer').textContent = '⏱️ Masa: 30 saat';
+  document.getElementById('quizNext').style.display='none';
+  document.getElementById('quizRetry').style.display='none';
+  document.getElementById('quizFinish').style.display='none';
+
+  let area = document.getElementById('quizChoices');
+  area.innerHTML = '';
+  q[1].forEach((choice,i)=>{
+    let b = document.createElement('button');
+    b.textContent = String.fromCharCode(65+i) + '. ' + choice;
+    b.style.cssText='display:block;width:100%;margin:7px 0;text-align:left;white-space:normal';
+    b.onclick=()=>answerQuestion(i);
+    area.appendChild(b);
+  });
+
+  quizTimer = setInterval(()=>{
+    quizSeconds--;
+    document.getElementById('quizTimer').textContent =
+      '⏱️ Masa: ' + quizSeconds + ' saat';
+    if(quizSeconds<=0){
+      clearInterval(quizTimer);
+      answerQuestion(-1);
+    }
+  },1000);
+}
+
+function answerQuestion(choice){
+  if(quizLocked) return;
+  quizLocked = true;
+  clearInterval(quizTimer);
+  let correct = quizQuestions[quizIndex][2];
+  let buttons = document.getElementById('quizChoices').querySelectorAll('button');
+  buttons.forEach((b,i)=>{
+    b.disabled=true;
+    if(i===correct) b.style.background='#26734d';
+    else if(i===choice) b.style.background='#a33';
+  });
+  if(choice===correct){
+    quizScore++;
+    document.getElementById('quizFeedback').textContent='✅ Betul!';
+  } else {
+    document.getElementById('quizFeedback').textContent =
+      choice===-1 ? '⏰ Masa tamat!' : '❌ Belum tepat.';
+  }
+  document.getElementById('quizProgress').textContent =
+    'Soalan ' + (quizIndex+1) + ' / 10  |  Markah: ' + quizScore;
+  if(quizIndex<9){
+    document.getElementById('quizNext').style.display='block';
+  } else {
+    finishQuiz();
+  }
+}
+
+function nextQuestion(){
+  quizIndex++;
+  showQuestion();
+}
+
+function finishQuiz(){
+  clearInterval(quizTimer);
+  document.getElementById('quizBar').style.width='100%';
+  document.getElementById('quizChoices').innerHTML='';
+  document.getElementById('quizNext').style.display='none';
+  document.getElementById('quizTimer').textContent='Kuiz tamat';
+  document.getElementById('quizQuestion').textContent =
+    'Keputusan: ' + quizScore + ' / 10';
+  if(quizScore>=7){
+    quizPassed=true;
+    document.getElementById('quizFeedback').textContent =
+      '🎉 Tahniah! Anda lulus. Tekan untuk tuntut 10 XP.';
+    document.getElementById('quizFinish').style.display='block';
+  } else {
+    quizPassed=false;
+    document.getElementById('quizFeedback').textContent =
+      'Belum lulus. Anda perlukan sekurang-kurangnya 7 markah.';
+    document.getElementById('quizRetry').style.display='block';
+  }
+}
+
 function complete(){
+if(!quizPassed) return;
+quizPassed=false;
 xp+=10;done++;
 localStorage.setItem('mindaSave',JSON.stringify({xp,done}));
 document.getElementById('xp').textContent=xp;
